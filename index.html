@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>REAL MOTORS | Stock Management</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <div id="loginView" class="login-wrap">
+    <form id="loginForm" class="login-card">
+      <div class="brand-mark">RM</div>
+      <p class="eyebrow">MOTORCYCLE SPARE PARTS</p>
+      <h1>REAL MOTORS</h1>
+      <p class="muted">Stock Management System</p>
+      <label>Email<input id="email" type="email" autocomplete="username" required placeholder="owner@example.com"></label>
+      <label>Password<input id="password" type="password" autocomplete="current-password" required placeholder="Your password"></label>
+      <button type="submit" class="primary">Sign in</button>
+      <p id="loginMessage" class="message" role="status">Configure Supabase in app.js before signing in.</p>
+    </form>
+  </div>
+
+  <div id="appView" class="app hidden">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark small">RM</span><div><strong>REAL MOTORS</strong><small>INVENTORY SYSTEM</small></div></div>
+      <nav>
+        <button class="nav-item active" data-page="dashboard">▦ <span>Dashboard</span></button>
+        <button class="nav-item" data-page="products">▤ <span>Products & Stock</span></button>
+        <button class="nav-item" data-page="purchases">↙ <span>Purchases</span></button>
+        <button class="nav-item" data-page="sales">↗ <span>Sales</span></button>
+        <button class="nav-item" data-page="returns">↩ <span>Sales Returns</span></button>
+        <button class="nav-item" data-page="history">◷ <span>Product History</span></button>
+        <button class="nav-item" data-page="customers">♙ <span>Customers</span></button>
+        <button class="nav-item" data-page="suppliers">▣ <span>Suppliers</span></button>
+      </nav>
+      <div class="sidebar-bottom"><span class="live-dot"></span> Supabase connection <span id="connectionLabel">not checked</span></div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar"><div><p class="eyebrow">REAL MOTORS / WORKSPACE</p><h1 id="pageTitle">Dashboard</h1></div><div class="topbar-actions"><button id="mailboxBtn" class="icon-action outline" aria-label="Mailbox" title="Stock alerts">✉ <span>Mailbox</span><b id="mailboxBadge" class="count-badge hidden">0</b></button><button id="settingsBtn" class="icon-action outline" aria-label="Settings" title="Settings">⚙ <span>Settings</span></button><button id="logoutBtn" class="outline">Sign out</button></div></header>
+      <div id="notice" class="notice hidden" role="status"></div>
+
+      <section id="dashboardPage" class="page">
+        <div class="welcome"><div><p class="eyebrow">OVERVIEW</p><h2>Your shop, at a glance.</h2><p class="muted">Motorcycle spare parts inventory and sales.</p></div><button class="primary" id="quickAdd">+ Add product</button></div>
+        <div class="stats">
+          <article class="stat"><span>Total products</span><strong id="totalProducts">—</strong><small>Active catalogue</small></article>
+          <article class="stat"><span>Total units in stock</span><strong id="totalUnits">—</strong><small>Across all products</small></article>
+          <article class="stat warning"><span>Low / out of stock</span><strong id="lowStock">—</strong><small>Needs attention</small></article>
+          <article class="stat"><span>Today's sales</span><strong id="todaySales">LKR —</strong><small>Completed sales</small></article>
+        </div>
+        <div class="panel"><div class="panel-head"><div><h3>Stock needing attention</h3><p class="muted">Products at or below their reorder threshold</p></div><button class="text-btn" data-goto="products">View products →</button></div>
+          <div class="table-scroll"><table><thead><tr><th>Name</th><th>Code</th><th>Qty</th><th>Threshold</th><th>Status</th></tr></thead><tbody id="lowStockRows"><tr><td colspan="5" class="empty">Connect Supabase to load inventory.</td></tr></tbody></table></div>
+        </div>
+      </section>
+
+      <section id="productsPage" class="page hidden">
+        <div class="toolbar"><input id="productSearch" placeholder="Search name, part number, brand or model…"><button id="exportBtn" class="outline">Export CSV</button><button id="showAddProduct" class="primary">+ Add product</button></div>
+        <div class="panel">
+          <div class="table-scroll"><table><thead><tr><th>Name</th><th>Part No</th><th>Brand</th><th>Description</th><th>Cost Price</th><th>Sales Price</th><th>Qty</th><th></th></tr></thead><tbody id="productRows"><tr><td colspan="8" class="empty">No products loaded yet.</td></tr></tbody></table></div>
+        </div>
+        <form id="productForm" class="panel form-panel hidden">
+          <div class="panel-head"><div><h3 id="productFormTitle">Add a product</h3><p class="muted" id="productFormHint">Enter accurate stock and pricing details.</p></div><button type="button" id="closeProductForm" class="outline">Close</button></div>
+          <div class="form-grid">
+            <label>Name *<input name="name" required></label>
+            <label>Part No *<input name="sku" required></label>
+            <label>Brand<input name="motorcycle_brand" placeholder="e.g. Bajaj"></label>
+            <label>Description<input name="motorcycle_model" placeholder="e.g. Pulsar N160"></label>
+            <label>Cost Price (LKR) *<input name="purchase_price" type="number" min="0" step="0.01" required></label>
+            <label>Sales Price (LKR) *<input name="selling_price" type="number" min="0" step="0.01" required></label>
+            <label id="stockFieldLabel">Qty *<input name="stock_quantity" type="number" min="0" step="1" required></label>
+            <label>Part category<input name="category" placeholder="e.g. Headlight"></label>
+            <label>Part classification<select name="part_type"><option value="unspecified">Not specified</option><option value="genuine">Genuine</option><option value="local">Local</option></select></label>
+            <label>Low-stock threshold<input name="low_stock_threshold" type="number" min="0" step="1" value="3"></label>
+          </div>
+          <button id="saveProductBtn" class="primary" type="submit">Save product</button>
+        </form>
+      </section>
+
+      <section id="purchasesPage" class="page hidden">
+        <div class="panel"><div class="panel-head"><div><h3>New purchase invoice</h3><p class="muted">Stock is increased through the secure database function.</p></div></div>
+          <div class="form-grid"><label>Internal invoice number *<input id="purchaseInvoiceNo" placeholder="PUR-0001"></label><label>Supplier name *<input id="purchaseSupplier" list="savedSupplierNames" autocomplete="off" placeholder="Type or select saved supplier"><datalist id="savedSupplierNames"></datalist></label><label>Supplier invoice no.<input id="supplierInvoiceNo"></label><label>Invoice date *<input id="purchaseDate" type="date"></label><label class="full">Notes<input id="purchaseNotes"></label></div>
+          <div class="form-grid"><label>Search 5,168 products<div class="typeahead-wrap"><input id="purchaseProductSearch" type="search" autocomplete="off" placeholder="🔎 Search product name, part number, brand or model…"><div id="purchaseProductSuggestions" class="search-suggestions hidden"></div></div><select id="purchaseProduct" class="hidden" aria-hidden="true" tabindex="-1"></select></label><label>Quantity<input id="purchaseQty" type="number" min="1" value="1"></label><label>Unit cost (LKR)<input id="purchaseCost" type="number" min="0" step="0.01"></label><div><button id="addPurchaseItem" type="button" class="outline">Add item</button></div></div>
+          <div class="table-scroll"><table><thead><tr><th>Name</th><th>SKU</th><th>Qty</th><th>Unit cost</th><th>Total</th><th></th></tr></thead><tbody id="purchaseItemRows"></tbody></table></div><h3>Total: <span id="purchaseTotal">LKR 0.00</span></h3><button id="savePurchaseInvoice" class="primary" type="button">Save purchase invoice</button>
+        </div><div class="panel"><div class="panel-head"><h3>Purchase invoice history</h3><button id="refreshPurchases" class="outline">Refresh</button></div><label>Search invoice history<input id="purchaseInvoiceSearch" type="search" placeholder="Search invoice no., date, supplier name or supplier invoice no…"></label><div class="table-scroll"><table><thead><tr><th>Invoice</th><th>Date</th><th>Supplier</th><th>Supplier invoice</th><th>Total</th><th>Actions</th></tr></thead><tbody id="purchaseInvoiceRows"></tbody></table></div></div>
+      </section>
+      <section id="salesPage" class="page hidden"><div class="panel"><h3>New sales invoice</h3><div class="form-grid"><label>Invoice number *<input id="salesInvoiceNo" placeholder="SAL-0001"></label><label>Customer name<input id="salesCustomer" list="savedCustomerNames" autocomplete="off" placeholder="Type or select saved customer"><datalist id="savedCustomerNames"></datalist></label><label>Discount (LKR)<input id="salesDiscount" type="number" min="0" step="0.01" value="0"></label></div>
+        <div class="form-grid"><label>Search 5,168 products<div class="typeahead-wrap"><input id="salesProductSearch" type="search" autocomplete="off" placeholder="🔎 Search product name, part number, brand or model…"><div id="salesProductSuggestions" class="search-suggestions hidden"></div></div><select id="salesProduct" class="hidden" aria-hidden="true" tabindex="-1"></select></label><label>Quantity<input id="salesQty" type="number" min="1" value="1"></label><label>Unit price (LKR)<input id="salesPrice" type="number" min="0" step="0.01"></label><div><button id="addSalesItem" class="outline" type="button">Add item</button></div></div><div class="table-scroll"><table><thead><tr><th>Name</th><th>SKU</th><th>Qty</th><th>Unit price</th><th>Total</th><th></th></tr></thead><tbody id="salesItemRows"></tbody></table></div><p>Subtotal: <strong id="salesSubtotal">LKR 0.00</strong> · Total: <strong id="salesTotal">LKR 0.00</strong></p>
+        <div class="payment-panel"><h3>Payment</h3><div class="form-grid"><label>Payment method<select id="salesPayment"><option value="cash">Cash — paid in full</option><option value="credit">Credit — pay later</option><option value="partial">Partial payment</option></select></label><label>Paid now (LKR)<input id="salesPaidNow" type="number" min="0" step="0.01" value="0" disabled></label><div class="payment-note" id="salesPaymentSummary">Cash: full invoice amount will be paid.</div></div></div>
+        <button id="saveSalesInvoice" class="primary" type="button">Save sales invoice</button></div><div class="panel"><div class="panel-head"><h3>Sales invoice history</h3><button id="refreshSales" class="outline" type="button">Refresh</button></div><label>Search invoice history<input id="salesInvoiceSearch" type="search" placeholder="Search invoice no., date or customer name…"></label><div class="table-scroll"><table><thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Total</th><th>Payment</th><th>Status</th><th>Actions</th></tr></thead><tbody id="salesInvoiceRows"></tbody></table></div></div></section>
+      <section id="returnsPage" class="page hidden">
+        <div class="panel">
+          <div class="panel-head"><div><h3>Sales Return</h3><p class="muted">Find the original sales invoice, select returned quantities, and add the items back to stock.</p></div></div>
+          <div class="form-grid"><label>Sales invoice number *<input id="returnInvoiceSearch" placeholder="e.g. SAL-0001"></label><div><button id="findReturnInvoice" type="button" class="primary">Find invoice</button></div></div>
+          <p id="returnInvoiceInfo" class="muted" role="status">Search an invoice to begin a return.</p>
+          <div class="table-scroll"><table><thead><tr><th>Product</th><th>Part No</th><th>Sold Qty</th><th>Already Returned</th><th>Return Qty</th><th>Unit Price</th></tr></thead><tbody id="returnItemRows"><tr><td colspan="6" class="empty">No invoice selected.</td></tr></tbody></table></div>
+          <div class="form-grid"><label>Return date *<input id="returnDate" type="date"></label><label class="full">Reason *<input id="returnReason" placeholder="e.g. Customer returned unopened item" required></label></div>
+          <p>Estimated return value: <strong id="returnTotal">LKR 0.00</strong></p><button id="saveSalesReturn" class="primary" type="button" disabled>Save sales return & restore stock</button>
+          <p class="muted">This records the return and restores returned quantities to inventory. It does not automatically refund cash or adjust the customer's account balance.</p>
+        </div>
+        <div class="panel"><div class="panel-head"><h3>Recent sales returns</h3><button id="refreshSalesReturns" class="outline" type="button">Refresh</button></div><div class="table-scroll"><table><thead><tr><th>Return No.</th><th>Date</th><th>Original Invoice</th><th>Reason</th><th>Value</th></tr></thead><tbody id="salesReturnRows"><tr><td colspan="5" class="empty">Run the database setup script to enable sales returns.</td></tr></tbody></table></div></div>
+      </section>
+      <section id="historyPage" class="page hidden">
+        <div class="panel">
+          <div class="panel-head"><div><h3>Product History</h3><p class="muted">Select a product to view its purchase, sales, stock movement and price history.</p></div></div>
+          <label>Search product name / part number / brand<div class="typeahead-wrap"><input id="historySearch" autocomplete="off" placeholder="🔎 Search product name, part number, brand or model…"><div id="historySuggestions" class="search-suggestions hidden"></div></div></label>
+          <select id="historyProduct" class="hidden" aria-hidden="true" tabindex="-1"></select>
+          <div class="history-section"><h3>Purchase History</h3><div class="table-scroll"><table><thead><tr><th>Invoice</th><th>Date</th><th>Supplier</th><th>Qty</th><th>Unit Cost</th></tr></thead><tbody id="productPurchaseHistory"><tr><td colspan="5" class="empty">Select a product to view purchase history.</td></tr></tbody></table></div></div>
+          <div class="history-section"><h3>Sales History</h3><div class="table-scroll"><table><thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Qty</th><th>Unit Price</th></tr></thead><tbody id="productSalesHistory"><tr><td colspan="5" class="empty">Select a product to view sales history.</td></tr></tbody></table></div></div>
+          <div class="history-section"><h3>Stock Movement History</h3><div class="table-scroll"><table><thead><tr><th>Date</th><th>Quantity Change</th><th>Reason / Description</th><th>Changed By</th><th>Reference</th></tr></thead><tbody id="productStockHistory"><tr><td colspan="5" class="empty">Select a product to view stock movements.</td></tr></tbody></table></div></div>
+          <div class="history-section"><h3>Price History</h3><div class="table-scroll"><table><thead><tr><th>Date</th><th>Price Type</th><th>Old Price</th><th>New Price</th><th>Changed By</th></tr></thead><tbody id="productPriceHistory"><tr><td colspan="5" class="empty">Select a product to view price changes.</td></tr></tbody></table></div></div>
+        </div>
+      </section>
+      <section id="customersPage" class="page hidden"><div class="panel"><h3>Customer directory</h3><p class="muted">Search by customer ID, name, city or phone. Same names can exist as separate records.</p><input id="customerSearch" placeholder="Search CUS-00001, name, city, phone…"><form id="customerForm" class="form-grid"><label>Name *<input name="name" required></label><label>City<input name="city"></label><label>Phone<input name="phone"></label><label>Email<input name="email" type="email"></label><label>Address<input name="address"></label><label>Notes<input name="notes"></label><button class="primary" type="submit">+ Add customer</button></form><div class="table-scroll"><table><thead><tr><th>Customer ID</th><th>Name</th><th>City</th><th>Phone</th><th>Email</th><th>Total debit</th><th>Total credit</th><th>Balance due</th><th></th></tr></thead><tbody id="customerRows"></tbody></table></div></div></section>
+      <section id="suppliersPage" class="page hidden"><div class="panel"><h3>Supplier directory</h3><p class="muted">Search by supplier ID, name, city or phone.</p><input id="supplierSearch" placeholder="Search SUP-00001, name, city, phone…"><form id="supplierForm" class="form-grid"><label>Name *<input name="name" required></label><label>City<input name="city"></label><label>Phone<input name="phone"></label><label>Email<input name="email" type="email"></label><label>Address<input name="address"></label><label>Notes<input name="notes"></label><button class="primary" type="submit">+ Add supplier</button></form><div class="table-scroll"><table><thead><tr><th>Supplier ID</th><th>Name</th><th>City</th><th>Phone</th><th>Total credit / purchases</th><th>Total debit / paid</th><th>Payable</th><th></th></tr></thead><tbody id="supplierRows"></tbody></table></div></div></section>
+      <footer>REAL MOTORS · Motorcycle spare parts only · LKR · Sri Lanka</footer>
+    </main>
+  </div>
+
+  <div id="accountHistoryModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="accountHistoryTitle"><div class="modal-card account-modal-card"><div class="panel-head"><div><p class="eyebrow" id="accountHistoryType">ACCOUNT HISTORY</p><h2 id="accountHistoryTitle">Account history</h2><p class="muted" id="accountHistorySubtitle">Invoices, payments and outstanding balance</p></div><button type="button" class="outline modal-close" data-close-modal="accountHistoryModal">Close</button></div>
+    <section id="customerAccountDetail" class="settings-section hidden"><div class="account-summary" id="customerAccountSummary"></div><h3>Record payment received</h3><div class="form-grid"><label>Customer<select id="customerAccountSelect"></select></label><label>Payment amount (LKR)<input id="customerPaymentAmount" type="number" min="0.01" step="0.01"></label><label>Payment date<input id="customerPaymentDate" type="date"></label><label>Reference / notes<input id="customerPaymentNote"></label><button id="recordCustomerPayment" class="primary" type="button">Record payment</button></div><h3>Account transactions</h3><div class="table-scroll"><table><thead><tr><th>Date</th><th>Description</th><th>Reference</th><th>Debit</th><th>Credit</th><th>Description</th></tr></thead><tbody id="customerLedgerRows"></tbody></table></div></section>
+    <section id="supplierAccountDetail" class="settings-section hidden"><div class="account-summary" id="supplierAccountSummary"></div><h3>Record payment to supplier</h3><div class="form-grid"><label>Supplier<select id="supplierAccountSelect"></select></label><label>Payment amount (LKR)<input id="supplierPaymentAmount" type="number" min="0.01" step="0.01"></label><label>Payment date<input id="supplierPaymentDate" type="date"></label><label>Reference / notes<input id="supplierPaymentNote"></label><button id="recordSupplierPayment" class="primary" type="button">Record payment</button></div><h3>Account transactions</h3><div class="table-scroll"><table><thead><tr><th>Date</th><th>Description</th><th>Reference</th><th>Debit</th><th>Credit</th><th>Description</th></tr></thead><tbody id="supplierLedgerRows"></tbody></table></div></section>
+  </div></div>
+  <div id="mailboxModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="mailboxTitle"><div class="modal-card"><div class="panel-head"><div><p class="eyebrow">INVENTORY NOTIFICATIONS</p><h2 id="mailboxTitle">Mailbox · Stock Alerts</h2><p class="muted">Products at or below their saved low-stock threshold.</p></div><button type="button" class="outline modal-close" data-close-modal="mailboxModal">Close</button></div><div id="mailboxContent"></div></div></div>
+  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><div class="modal-card"><div class="panel-head"><div><p class="eyebrow">ACCOUNT</p><h2 id="settingsTitle">Settings</h2><p class="muted" id="settingsEmail">Signed-in account</p></div><button type="button" class="outline modal-close" data-close-modal="settingsModal">Close</button></div><section class="settings-section"><h3>Appearance / Theme</h3><p class="muted">Choose dark or light mode. This preference stays saved on this browser.</p><label for="themeSelect">App theme</label><select id="themeSelect" class="theme-select"><option value="dark">Dark theme</option><option value="light">Light theme</option></select><p class="muted" id="themeMessage" role="status"></p></section><section class="settings-section"><h3>Invoice printing</h3><p class="muted">Choose a print layout. A4 is best for detailed invoices; 80mm is for thermal receipt printers.</p><label for="invoicePaperSize">Paper size</label><select id="invoicePaperSize" class="theme-select"><option value="a4">A4 invoice</option><option value="a5">A5 invoice</option><option value="thermal">80mm thermal receipt</option></select><p class="muted" id="printSettingsMessage" role="status"></p></section><section class="settings-section"><h3>Profile photo</h3><div class="profile-row"><img id="profilePreview" class="profile-avatar" alt="Profile photo" src=""><div><label class="file-label">Choose photo<input id="profilePhotoFile" type="file" accept="image/png,image/jpeg,image/webp"></label><p class="muted">PNG, JPG or WebP. Your photo is saved to your account.</p></div></div><button type="button" id="uploadProfilePhoto" class="primary">Save profile photo</button></section><section class="settings-section"><h3>Change password</h3><form id="changePasswordForm"><label>New password<input id="newPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="At least 8 characters"></label><label>Confirm new password<input id="confirmPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="Re-enter new password"></label><button type="submit" class="primary">Update password</button></form></section><p id="settingsMessage" class="message" role="status"></p></div></div>
+  <div id="invoiceViewModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="invoiceViewTitle"><div class="modal-card invoice-view-card"><div class="panel-head no-print"><div><p class="eyebrow">REAL MOTORS</p><h2 id="invoiceViewTitle">Invoice</h2></div><div class="invoice-modal-actions"><button type="button" id="printInvoiceBtn" class="primary">Print invoice / Save PDF</button><button type="button" class="outline" data-close-modal="invoiceViewModal">Close</button></div></div><div id="invoicePrintArea" class="invoice-print-area"></div></div></div>
+  <script src="app.js?v=history-layout-fix-1"></script>
+</body>
+</html>
